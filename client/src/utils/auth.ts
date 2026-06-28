@@ -1,4 +1,5 @@
-import { api, getToken, setToken, removeToken } from './api'
+import { getToken, setToken, removeToken } from '../api/request'
+import { login as apiLogin, register as apiRegister, fetchCurrentUser as apiFetchMe, updateProfile } from '../api/auth'
 
 export type UserRole = 'owner' | 'sitter' | 'admin'
 
@@ -18,7 +19,7 @@ export function isLoggedIn(): boolean {
 }
 
 export async function login(account: string, password: string): Promise<{ token: string; user: UserInfo }> {
-  const data = await api.post<{ token: string; user: UserInfo }>('/auth/login', { account, password, loginMethod: 'account' })
+  const data = await apiLogin(account, password)
   setToken(data.token)
   const cached = { ...data.user, isLoggedIn: true }
   localStorage.setItem('petcare_user', JSON.stringify(cached))
@@ -31,7 +32,7 @@ export async function register(params: {
   name: string
   role: UserRole
 }): Promise<{ token: string; user: UserInfo }> {
-  const data = await api.post<{ token: string; user: UserInfo }>('/auth/register', params)
+  const data = await apiRegister(params)
   setToken(data.token)
   const cached = { ...data.user, isLoggedIn: true }
   localStorage.setItem('petcare_user', JSON.stringify(cached))
@@ -45,7 +46,7 @@ export function logout() {
 
 export async function fetchCurrentUser(): Promise<UserInfo | null> {
   try {
-    return await api.get<UserInfo>('/auth/me')
+    return await apiFetchMe()
   } catch {
     return null
   }
@@ -61,7 +62,7 @@ export function getCurrentUser(): UserInfo | null {
 }
 
 export async function updateUserProfile(patch: Partial<UserInfo>): Promise<UserInfo> {
-  const data = await api.put<UserInfo>('/auth/profile', patch)
+  const data = await updateProfile(patch)
   const cached = getCurrentUser()
   if (cached) {
     const updated = { ...cached, ...data }
